@@ -50,6 +50,7 @@ Traducen el issue #22 a comportamientos que se pueden comprobar.
 ### Revisar
 
 - **RF-6.** Solo un maintainer con sesión iniciada debe poder ver las propuestas no publicadas y publicar, ocultar, aprobar o rechazar.
+- **RF-21.** Con la sesión iniciada, la página debe indicar cuántas propuestas están sin revisar.
 - **RF-7.** El maintainer debe ver la propuesta sobre la misma vista del sitio, con lo anterior y lo propuesto de cada cambio.
 - **RF-8.** El maintainer debe poder acompañar un rechazo con un motivo, visible para quien envió la propuesta.
 - **RF-18.** El maintainer debe poder editar una propuesta enviada o bajo revisión antes de aprobarla. Lo que se publica y se aplica es la versión editada.
@@ -85,6 +86,7 @@ Traducen el issue #22 a comportamientos que se pueden comprobar.
 
 - **(RF-1 a RF-5)** Desde un navegador sin sesión se envía una propuesta en cada sitio; se ve en ese navegador, no se ve en otro y se puede retirar.
 - **(RF-6)** Las mismas acciones del maintainer, pedidas al servicio sin sesión o con una sesión vencida, se rechazan.
+- **(RF-21)** Al llegar una propuesta, el número aumenta la próxima vez que el maintainer abre la página; al resolverla, disminuye.
 - **(RF-7, RF-8)** Con la sesión del maintainer, la propuesta aparece sobre la vista con el antes y el después; al rechazarla con motivo, quien la envió lo lee.
 - **(RF-18, RF-19)** El maintainer corrige una propuesta y la aprueba: se aplica la versión corregida, con el crédito del autor, y la original se puede consultar.
 - **(RF-9 a RF-12)** Una propuesta publicada aparece marcada y con autor en otro navegador, conserva visible el texto oficial, se puede ocultar y no cambia el cuestionario, el recorrido ni las guías.
@@ -199,6 +201,7 @@ No incluye:
 - Crear o cambiar presentaciones personalizadas (gráficas, tablas, videos, mapas o pasos).
 - Las eras, categorías, guías y recorrido de la línea del tiempo.
 - Traducciones. Al aprobar un cambio, el árbol se traduce como hoy; en la línea del tiempo, la traducción queda señalada como faltante o desactualizada.
+- Avisos por correo o por cualquier medio fuera de la página.
 - Comentarios, votos o discusión sobre una propuesta.
 - Aprobar solo una parte de una propuesta. El maintainer puede quitar esa parte al editarla.
 
@@ -216,5 +219,4 @@ No incluye:
 ## 7. Pendientes por confirmar
 
 1. **Dominio.** Usar una dirección propia para el servicio requiere que [el dominio esté administrado en Cloudflare](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/). No se ha confirmado si `whiteweb.mx` lo está. Si no, se empieza con la dirección que da Cloudflare; el diseño funciona con ambas.
-2. **Avisos.** El requerimiento no dice cómo se entera el maintainer de una propuesta nueva. Se propone empezar con un contador en la página al iniciar sesión y dejar el correo para después.
-3. **Copia periódica.** Se propone guardarla en el almacenamiento de archivos de Cloudflare. Falta confirmar si activarlo pide un método de pago.
+2. **Copia periódica.** Se propone guardarla en el almacenamiento de archivos de Cloudflare. Falta confirmar si activarlo pide un método de pago.
