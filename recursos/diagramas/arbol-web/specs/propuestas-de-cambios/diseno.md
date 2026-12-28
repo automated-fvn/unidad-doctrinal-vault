@@ -150,11 +150,16 @@ Se deriva de las operaciones que ya guarda `js/edits.js`. Al enviar, una funció
 
 ### 3.2 Línea del tiempo
 
-Un solo tipo de cambio, `crear`, con un evento completo. Cada propuesta lleva un evento.
+Cada propuesta trata de un solo evento.
 
-Campos permitidos: `year`, `title`, `tags`, `shortDesc`, `fullDesc`, `image` y `parent`. El año debe poder leerse con `parseYearString`; las categorías y el padre deben existir.
+| Tipo | Contenido |
+|---|---|
+| `crear` | Evento completo. El identificador se deriva del título al aplicar; si ya existe, se le agrega un sufijo |
+| `editar` | El `id` fijo del evento y un cambio por campo, con `antes` y `despues` |
 
-El identificador se deriva del título al aplicar. Si ya existe, se le agrega un sufijo. No se aceptan entradas de `timeline.custom.ts`: el evento se dibuja con la presentación por defecto.
+Campos permitidos: `year`, `title`, `tags`, `shortDesc`, `fullDesc`, `image` y `parent`. El año debe poder leerse con `parseYearString`; las categorías y el padre deben existir, y un evento no puede quedar dentro de sí mismo.
+
+No se aceptan cambios a `timeline.custom.ts`. En los eventos que tienen una entrada ahí, sus bloques se siguen dibujando igual.
 
 ## 4. Cambios en el árbol
 
@@ -227,8 +232,8 @@ La lógica existe en dos lugares: `js/referencias.js`, para mostrar, y `scripts/
 | Archivo | Cambio |
 |---|---|
 | `services/propuestas.service.ts` (nuevo) | Cliente, borradores en `localStorage`, propias y sesión |
-| `components/propuestas/` (nuevo) | Formulario de evento nuevo, envío, «Mis propuestas» y panel de revisión con edición |
-| `components/nodes/cover.component.ts` | Etiqueta «Bajo revisión» y autor |
+| `components/propuestas/` (nuevo) | Formulario de evento (nuevo o existente), envío, «Mis propuestas» y panel de revisión con edición |
+| `components/nodes/cover.component.ts` | Botón «Proponer un cambio», etiqueta «Bajo revisión», autor y comparación |
 | `engine/painter.ts`, `engine/scene.ts` | Trazo discontinuo para los eventos propuestos; recalcular la escena |
 | `i18n/ui-strings.ts` | Textos en español e inglés |
 
@@ -236,12 +241,15 @@ La lógica existe en dos lugares: `js/referencias.js`, para mostrar, y `scripts/
 
 Hoy la descripción completa se inserta con `bypassSecurityTrustHtml` y, en `stage.component.ts`, con `innerHTML` directo. Para todo lo que venga de una propuesta o de un borrador:
 
-- el formulario ofrece negritas, cursivas, listas y enlaces;
-- se admite solo `p`, `br`, `strong`, `em`, `ul`, `li` y `a` con `href` `https`;
+- el formulario ofrece negritas, cursivas, listas, enlaces, imágenes y la marca de dato dudoso;
+- se admite solo lo que ya usan los eventos: `p`, `br`, `strong`, `em`, `i`, `li`, `ul.modal-list`, `mark.dudoso`, `a.inline-link` e `img.modal-inline-img` (con `img-large`);
+- un enlace lleva a `https` o a otro evento (`#id` con `data-event`), y `data-preview` se trata siempre como texto;
 - una función única limpia el texto en todos los puntos donde se inserta;
 - las imágenes se aceptan solo con dirección `https`.
 
-Al aplicar se limpia otra vez con la misma lista. Los eventos oficiales no pasan por este filtro y conservan su formato.
+Al aplicar se limpia otra vez con la misma lista. Los eventos oficiales no pasan por este filtro.
+
+Una prueba pasa la descripción de todos los eventos oficiales por el formulario y el filtro, sin cambios, y comprueba que salga idéntica (RF-20). Si un evento futuro usa algo fuera de la lista, la prueba falla y avisa.
 
 ## 6. Aplicar lo aprobado
 
@@ -259,7 +267,7 @@ Flujo `aplicar-propuesta.yml` en cada repositorio. Se inicia con `workflow_dispa
 | | Árbol | Línea del tiempo |
 |---|---|---|
 | Aplicador | `scripts/aplicar_propuesta.py` | `scripts/aplicar-propuesta.mts` |
-| Qué modifica | Solo las líneas afectadas de `posturas-creencias.md`, ubicadas por su referencia (4.1). No usa `aMarkdown`, que no conserva comentarios ni ligas a eventos | Agrega un archivo de evento |
+| Qué modifica | Solo las líneas afectadas de `posturas-creencias.md`, ubicadas por su referencia (4.1). No usa `aMarkdown`, que no conserva comentarios ni ligas a eventos | El archivo del evento: lo agrega o cambia los campos propuestos |
 | Regenera | `convertir_posturas_creencias.py`, que ya es Python | `contenido.mts` e `i18n` en modo reporte |
 | Prueba | `prueba-modelo.js`, `prueba-creencias.js`, `prueba_comentarios_arbol.py` y que la conversión no agregue advertencias | Validación de contenido y compilación |
 | Publica | `deploy-pages.yml` | El flujo de publicación existente |
@@ -286,7 +294,7 @@ Cada etapa se puede publicar sola.
 3. Servicio con envío, sesión y revisión; enviar y revisar en el árbol.
 4. Capa pública «Bajo revisión» en el árbol.
 5. Aplicación automática en el árbol.
-6. Eventos nuevos en la línea del tiempo: formulario, envío, capa pública y aplicación automática.
+6. Línea del tiempo: formulario para eventos nuevos y existentes, envío, capa pública y aplicación automática.
 
 ## 9. Pruebas
 

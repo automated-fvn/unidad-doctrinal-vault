@@ -42,7 +42,7 @@ Traducen el issue #22 a comportamientos que se pueden comprobar.
 ### Proponer
 
 - **RF-1.** El árbol debe permitir enviar el borrador del modo Edición como propuesta, sin descargar nada.
-- **RF-2.** La línea del tiempo debe permitir proponer eventos nuevos, que se dibujan con el formato estándar de los eventos.
+- **RF-2.** La línea del tiempo debe permitir proponer eventos nuevos y cambios a los datos de los existentes: año, título, categorías, resumen, descripción, imagen y evento que lo contiene. Todo se dibuja con el formato estándar.
 - **RF-3.** Los cambios deben verse de inmediato en la vista de quien los hace, antes de enviarlos.
 - **RF-4.** Enviar no debe requerir cuenta. El nombre es opcional y el formulario debe avisar que será público si la propuesta se publica.
 - **RF-5.** Quien envía debe poder consultar, desde el mismo navegador, el estado de sus propuestas y retirar las que no se han resuelto.
@@ -58,7 +58,8 @@ Traducen el issue #22 a comportamientos que se pueden comprobar.
 ### Mostrar lo que está bajo revisión
 
 - **RF-9.** Toda propuesta publicada debe verse marcada como «Bajo revisión», con el nombre de su autor o «Anónimo», y distinguirse sin depender solo del color.
-- **RF-10.** En el árbol, un cambio propuesto a un elemento existente no debe ocultar el texto oficial.
+- **RF-20.** Al proponer un cambio a la descripción de un evento, el formato de lo que no se tocó debe conservarse.
+- **RF-10.** Un cambio propuesto a un elemento existente no debe ocultar el texto oficial.
 - **RF-11.** Cada visitante debe poder ocultar y volver a mostrar las propuestas.
 - **RF-12.** Las propuestas no deben contar como contenido oficial en el cuestionario, el recorrido ni las guías.
 
@@ -88,6 +89,7 @@ Traducen el issue #22 a comportamientos que se pueden comprobar.
 - **(RF-18, RF-19)** El maintainer corrige una propuesta y la aprueba: se aplica la versión corregida, con el crédito del autor, y la original se puede consultar.
 - **(RF-9 a RF-12)** Una propuesta publicada aparece marcada y con autor en otro navegador, conserva visible el texto oficial, se puede ocultar y no cambia el cuestionario, el recorrido ni las guías.
 - **(RF-13, RF-17)** Al aprobar, el cambio aparece en el sitio publicado sin intervención y queda como un cambio independiente en el historial.
+- **(RF-20)** En cada evento actual se cambia una palabra de la descripción: el resultado solo difiere en esa palabra.
 - **(RF-14)** Dos propuestas cambian el mismo texto: al aprobar las dos, la segunda queda en conflicto y conserva el texto de la primera.
 - **(RF-15)** Una propuesta con un cambio válido y otro en conflicto no aplica ninguno.
 - **(RF-16)** Al aplicar un cambio en el árbol, los comentarios, las ligas a eventos y las demás líneas del documento quedan idénticos.
@@ -171,9 +173,11 @@ Se revisó con los datos actuales. De las 69 preguntas, solo dos textos aparecen
 
 ### 4.8 Contenido de la línea del tiempo
 
-Los eventos pasan del código a archivos de datos, uno por evento. Modificar código de forma automática es frágil; con un archivo por evento, aprobar una propuesta es agregar un archivo, sin tocar los demás. Un solo archivo de datos también serviría, pero juntaría en el mismo lugar cambios que no tienen relación.
+Los eventos pasan del código a archivos de datos, uno por evento. Modificar código de forma automática es frágil; con un archivo por evento, cada propuesta toca solo el suyo. Un solo archivo de datos también serviría, pero juntaría en el mismo lugar cambios que no tienen relación.
 
-Solo se proponen eventos nuevos con el formato estándar. Aceptar cambios a los existentes obligaría a soportar en el formulario todo el formato que ya usan, y las presentaciones personalizadas se hacen a la medida.
+Se pueden proponer eventos nuevos y cambios a los existentes, porque los dos usan los mismos datos y la misma presentación estándar. El formato de las descripciones actuales se revisó y es un conjunto pequeño y repetido: negritas, cursivas, listas, enlaces, imágenes y la marca de dato dudoso. El formulario puede soportarlo completo.
+
+Siete eventos tienen además una presentación personalizada (gráficas, tablas o videos), que se guarda aparte. Se pueden proponer cambios a sus datos, pero no a esa presentación, que se hace a la medida.
 
 ### 4.9 Quién aplica lo aprobado
 
@@ -185,16 +189,16 @@ Solo se proponen eventos nuevos con el formato estándar. Aceptar cambios a los 
 
 ## 5. Alcance
 
-Incluye las propuestas de contenido en español: cambios al árbol y eventos nuevos en la línea del tiempo.
+Incluye las propuestas de contenido en español: cambios al árbol, y eventos nuevos y cambios a los existentes en la línea del tiempo.
 
 No incluye:
 
 - Propuestas sobre los documentos de análisis: su fuente es Google Drive y cada sincronización los reemplaza.
 - Ligas a documentos y a eventos en el árbol. El modo Edición tampoco las edita.
-- Cambiar o eliminar eventos que ya existen en la línea del tiempo.
-- Eventos con presentación personalizada (gráficas, tablas, videos, mapas o pasos). Un evento propuesto siempre usa el formato estándar.
+- Eliminar eventos de la línea del tiempo.
+- Crear o cambiar presentaciones personalizadas (gráficas, tablas, videos, mapas o pasos).
 - Las eras, categorías, guías y recorrido de la línea del tiempo.
-- Traducciones. Al aprobar un cambio, el árbol se traduce como hoy; en la línea del tiempo, la traducción del evento nuevo queda señalada como faltante.
+- Traducciones. Al aprobar un cambio, el árbol se traduce como hoy; en la línea del tiempo, la traducción queda señalada como faltante o desactualizada.
 - Comentarios, votos o discusión sobre una propuesta.
 - Aprobar solo una parte de una propuesta. El maintainer puede quitar esa parte al editarla.
 
