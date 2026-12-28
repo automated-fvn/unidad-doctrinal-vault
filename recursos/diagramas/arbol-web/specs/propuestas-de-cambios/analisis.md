@@ -9,7 +9,7 @@ Analiza el requerimiento del issue #22: qué debe cumplir la solución, qué opc
 | Editar en la página | Sí, con el modo Edición | No existe |
 | Dónde quedan los cambios | En el navegador de quien los hizo | No aplica |
 | Cómo llegan al maintainer | Se descarga un archivo y se manda a mano | No hay forma |
-| Identidad de cada elemento | Un número según su orden, que cambia al insertar algo antes | Un identificador fijo por evento |
+| Identidad de cada elemento | Un número según su orden, que cambia al insertar algo antes; el texto de la pregunta y el recorrido hasta ella sí la distinguen | Un identificador fijo por evento |
 | Contenido oficial | Un documento de texto, del que se generan los datos | Dentro del código del sitio |
 | Regenerar y publicar | Se regenera en la PC del maintainer; se publica al llegar a la rama principal | Se publica a mano o con una etiqueta |
 
@@ -26,8 +26,8 @@ Los dos sitios son estáticos. No existe ningún lugar compartido donde guardar 
 
 | Estado | Quién la ve | Qué puede pasar después |
 |---|---|---|
-| Enviada | Quien la envió y el maintainer | Publicarla, aprobarla, rechazarla o que su autor la retire |
-| Bajo revisión | Todos, marcada | Aprobarla, rechazarla, ocultarla de nuevo o que su autor la retire |
+| Enviada | Quien la envió y el maintainer | Editarla, publicarla, aprobarla, rechazarla o que su autor la retire |
+| Bajo revisión | Todos, marcada | Editarla, aprobarla, rechazarla, ocultarla de nuevo o que su autor la retire |
 | Aprobada, aplicándose | Igual que antes de aprobarla | Queda aplicada, en conflicto o con error |
 | Aplicada | Todos, ya como contenido oficial | Fin |
 | En conflicto | Quien la envió y el maintainer | Volver a revisarla o rechazarla |
@@ -42,7 +42,7 @@ Traducen el issue #22 a comportamientos que se pueden comprobar.
 ### Proponer
 
 - **RF-1.** El árbol debe permitir enviar el borrador del modo Edición como propuesta, sin descargar nada.
-- **RF-2.** La línea del tiempo debe permitir proponer eventos nuevos, cambios a eventos existentes y su eliminación.
+- **RF-2.** La línea del tiempo debe permitir proponer eventos nuevos, que se dibujan con el formato estándar de los eventos.
 - **RF-3.** Los cambios deben verse de inmediato en la vista de quien los hace, antes de enviarlos.
 - **RF-4.** Enviar no debe requerir cuenta. El nombre es opcional y el formulario debe avisar que será público si la propuesta se publica.
 - **RF-5.** Quien envía debe poder consultar, desde el mismo navegador, el estado de sus propuestas y retirar las que no se han resuelto.
@@ -52,11 +52,13 @@ Traducen el issue #22 a comportamientos que se pueden comprobar.
 - **RF-6.** Solo un maintainer con sesión iniciada debe poder ver las propuestas no publicadas y publicar, ocultar, aprobar o rechazar.
 - **RF-7.** El maintainer debe ver la propuesta sobre la misma vista del sitio, con lo anterior y lo propuesto de cada cambio.
 - **RF-8.** El maintainer debe poder acompañar un rechazo con un motivo, visible para quien envió la propuesta.
+- **RF-18.** El maintainer debe poder editar una propuesta enviada o bajo revisión antes de aprobarla. Lo que se publica y se aplica es la versión editada.
+- **RF-19.** Al editar una propuesta se debe conservar la versión original y el crédito de su autor, e indicar que el maintainer la ajustó.
 
 ### Mostrar lo que está bajo revisión
 
 - **RF-9.** Toda propuesta publicada debe verse marcada como «Bajo revisión», con el nombre de su autor o «Anónimo», y distinguirse sin depender solo del color.
-- **RF-10.** Un cambio propuesto a un elemento existente no debe ocultar el texto oficial.
+- **RF-10.** En el árbol, un cambio propuesto a un elemento existente no debe ocultar el texto oficial.
 - **RF-11.** Cada visitante debe poder ocultar y volver a mostrar las propuestas.
 - **RF-12.** Las propuestas no deben contar como contenido oficial en el cuestionario, el recorrido ni las guías.
 
@@ -75,7 +77,7 @@ Traducen el issue #22 a comportamientos que se pueden comprobar.
 - **RNF-3.** Ningún texto enviado por un visitante debe poder ejecutar código en la página de otra persona, incluido el maintainer.
 - **RNF-4.** El envío debe estar protegido contra bots y limitado por persona.
 - **RNF-5.** Ningún permiso de escritura sobre el contenido debe estar al alcance del navegador.
-- **RNF-6.** Los identificadores del árbol deben conservarse aunque se inserten, muevan o renombren elementos.
+- **RNF-6.** Una propuesta pendiente nunca debe aplicarse ni mostrarse sobre un elemento distinto del que eligió su autor, aunque el árbol haya cambiado. Si no se puede ubicar con certeza, queda en conflicto.
 - **RNF-7.** Las propuestas deben poder exportarse completas en un formato común.
 
 ### Criterios de aceptación
@@ -83,6 +85,7 @@ Traducen el issue #22 a comportamientos que se pueden comprobar.
 - **(RF-1 a RF-5)** Desde un navegador sin sesión se envía una propuesta en cada sitio; se ve en ese navegador, no se ve en otro y se puede retirar.
 - **(RF-6)** Las mismas acciones del maintainer, pedidas al servicio sin sesión o con una sesión vencida, se rechazan.
 - **(RF-7, RF-8)** Con la sesión del maintainer, la propuesta aparece sobre la vista con el antes y el después; al rechazarla con motivo, quien la envió lo lee.
+- **(RF-18, RF-19)** El maintainer corrige una propuesta y la aprueba: se aplica la versión corregida, con el crédito del autor, y la original se puede consultar.
 - **(RF-9 a RF-12)** Una propuesta publicada aparece marcada y con autor en otro navegador, conserva visible el texto oficial, se puede ocultar y no cambia el cuestionario, el recorrido ni las guías.
 - **(RF-13, RF-17)** Al aprobar, el cambio aparece en el sitio publicado sin intervención y queda como un cambio independiente en el historial.
 - **(RF-14)** Dos propuestas cambian el mismo texto: al aprobar las dos, la segunda queda en conflicto y conserva el texto de la primera.
@@ -92,7 +95,7 @@ Traducen el issue #22 a comportamientos que se pueden comprobar.
 - **(RNF-3)** Una propuesta con código en cada campo de texto se muestra como texto inofensivo.
 - **(RNF-4)** Un envío sin verificación, o por encima del límite, se rechaza.
 - **(RNF-5)** Ninguna credencial aparece en lo que descarga el navegador.
-- **(RNF-6)** Insertar una pregunta en medio del árbol no cambia el identificador de ninguna otra.
+- **(RNF-6)** Con una propuesta pendiente se inserta una pregunta antes de la afectada: la propuesta se sigue mostrando y se aplica en su lugar. Si se cambia el texto de la pregunta afectada, queda en conflicto.
 - **(RNF-7)** La exportación permite reconstruir todas las propuestas en una base vacía.
 
 ## 4. Decisiones y alternativas
@@ -149,24 +152,28 @@ Se elige iniciar sesión con GitHub y una lista de cuentas autorizadas. El maint
 
 | Opción | A favor | En contra |
 |---|---|---|
-| **Lista de cambios con el valor anterior (elegida)** | Se aprueba una sin pisar las demás, se detectan conflictos y se muestra el antes y el después | Requiere identificadores permanentes |
+| **Lista de cambios con el valor anterior (elegida)** | Se aprueba una sin pisar las demás, se detectan conflictos y se muestra el antes y el después | Hay que ubicar cada elemento en la versión actual (4.7) |
 | Copia completa del contenido | Es lo que hoy se descarga del árbol | Aprobar una propuesta vieja borraría todo lo que cambió después |
 
 Además, la exportación actual del árbol no conserva los comentarios ni las ligas a eventos del documento, así que no sirve para aplicar cambios (RF-16). Se modifica solo la parte afectada.
 
-### 4.7 Identificadores permanentes del árbol
+### 4.7 Cómo se ubica un elemento del árbol
 
-Hoy se numeran por orden. Insertar una pregunta recorre las siguientes, y una propuesta pendiente apuntaría a otro elemento. También cambian de destino los enlaces compartidos del árbol.
+Los números del árbol (`P12`, `Q4`) dependen del orden: al insertar una pregunta, las siguientes se recorren. Una propuesta que guardara solo el número podría aplicarse a otro elemento.
 
 | Opción | A favor | En contra |
 |---|---|---|
-| **Escritos en cada línea del documento (elegida)** | Acompañan a la línea al moverla o renombrarla | Agregan una marca corta al documento |
-| Reconocer cada elemento por su texto y ubicación | El documento no cambia | Falla justo al renombrar o mover; varias posturas aún no tienen nombre |
+| **Por el texto de la pregunta y el recorrido hasta ella (elegida)** | El documento no cambia; funciona también con las posturas sin nombre | Si alguien cambia el texto de esa pregunta, la propuesta queda en conflicto y se revisa a mano |
+| Una marca permanente en cada línea del documento | Resiste los cambios de texto | Agrega una marca a cada línea de un documento que se edita a mano |
 | Tabla de identificadores en otro archivo | El documento no cambia | Se desincroniza al editar a mano |
+
+Se revisó con los datos actuales. De las 69 preguntas, solo dos textos aparecen más de una vez, y se distinguen por su recorrido. Ninguna pregunta tiene dos respuestas iguales, así que «pregunta y respuesta» señala una sola postura, tenga nombre o no.
 
 ### 4.8 Contenido de la línea del tiempo
 
-Los eventos pasan del código a archivos de datos, uno por evento. Modificar código de forma automática es frágil; un archivo por evento limita cada propuesta a lo suyo y conserva cómoda la edición a mano. Un solo archivo de datos también serviría, pero juntaría en el mismo lugar cambios que no tienen relación.
+Los eventos pasan del código a archivos de datos, uno por evento. Modificar código de forma automática es frágil; con un archivo por evento, aprobar una propuesta es agregar un archivo, sin tocar los demás. Un solo archivo de datos también serviría, pero juntaría en el mismo lugar cambios que no tienen relación.
+
+Solo se proponen eventos nuevos con el formato estándar. Aceptar cambios a los existentes obligaría a soportar en el formulario todo el formato que ya usan, y las presentaciones personalizadas se hacen a la medida.
 
 ### 4.9 Quién aplica lo aprobado
 
@@ -178,16 +185,18 @@ Los eventos pasan del código a archivos de datos, uno por evento. Modificar có
 
 ## 5. Alcance
 
-Incluye las propuestas de contenido en español del árbol y de los eventos de la línea del tiempo.
+Incluye las propuestas de contenido en español: cambios al árbol y eventos nuevos en la línea del tiempo.
 
 No incluye:
 
 - Propuestas sobre los documentos de análisis: su fuente es Google Drive y cada sincronización los reemplaza.
 - Ligas a documentos y a eventos en el árbol. El modo Edición tampoco las edita.
-- Las eras, categorías, gráficas, guías y recorrido de la línea del tiempo.
-- Traducciones. Al aprobar un cambio, el árbol se traduce como hoy; en la línea del tiempo, la traducción queda señalada como pendiente o desactualizada.
+- Cambiar o eliminar eventos que ya existen en la línea del tiempo.
+- Eventos con presentación personalizada (gráficas, tablas, videos, mapas o pasos). Un evento propuesto siempre usa el formato estándar.
+- Las eras, categorías, guías y recorrido de la línea del tiempo.
+- Traducciones. Al aprobar un cambio, el árbol se traduce como hoy; en la línea del tiempo, la traducción del evento nuevo queda señalada como faltante.
 - Comentarios, votos o discusión sobre una propuesta.
-- Aprobar solo una parte de una propuesta o editarla antes de aprobarla.
+- Aprobar solo una parte de una propuesta. El maintainer puede quitar esa parte al editarla.
 
 ## 6. Riesgos
 

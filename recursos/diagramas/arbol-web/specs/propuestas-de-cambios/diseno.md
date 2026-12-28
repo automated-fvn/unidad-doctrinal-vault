@@ -48,7 +48,9 @@ CREATE TABLE propuestas (
   estado_previo TEXT,                  -- visibilidad mientras se aplica
   autor         TEXT,                  -- NULL = Anónimo
   nota          TEXT,                  -- por qué se propone
-  cambios       TEXT NOT NULL,         -- JSON, ver 3
+  cambios       TEXT NOT NULL,         -- JSON original del autor, ver 3
+  cambios_edit  TEXT,                  -- versión del maintainer; si existe, es la vigente
+  revision      INTEGER NOT NULL DEFAULT 0,
   version_base  TEXT NOT NULL,         -- versión de los datos que veía el autor
   clave_hash    TEXT NOT NULL,         -- SHA-256 de la clave del autor
   motivo        TEXT,                  -- rechazo, conflicto o error
@@ -87,12 +89,15 @@ Cada cambio de estado usa `UPDATE … WHERE id = ? AND estado = ?` y comprueba q
 | `GET /v1/propuestas/{id}` | Autor con su clave | Estado y motivo |
 | `POST /v1/propuestas/{id}/retirar` | Autor con su clave | Retira |
 | `GET /v1/admin/propuestas?sitio=&estado=` | Maintainer | Lista completa |
+| `PUT /v1/admin/propuestas/{id}/cambios` | Maintainer | Guarda la versión editada (`cambios_edit`) y aumenta `revision`. Solo en `enviada`, `en_revision` o `conflicto` |
 | `POST /v1/admin/propuestas/{id}/{accion}` | Maintainer | `publicar`, `ocultar`, `aprobar`, `rechazar`, `reabrir` o `reintentar` |
 | `GET /v1/interno/propuestas/{id}` | GitHub Actions | Entrega una propuesta en estado `aprobada` |
 | `POST /v1/interno/propuestas/{id}/resultado` | GitHub Actions | `aplicada`, `conflicto` o `error` |
 | `GET /v1/auth/inicio`, `GET /v1/auth/regreso`, `POST /v1/auth/canje`, `POST /v1/auth/salir` | Maintainer | Sesión |
 
 - Las respuestas públicas nunca incluyen `clave_hash`, propuestas no publicadas ni datos de sesión. Se guardan 60 s en la caché.
+- Aprobar y publicar incluyen la `revision` que se está viendo; si cambió, se rechazan. Así no se aprueba algo distinto de lo revisado.
+- Las rutas públicas entregan la versión vigente e indican si el maintainer la ajustó. La original solo la ven su autor y el maintainer.
 - CORS acepta solo los orígenes de los dos sitios y los locales de desarrollo.
 - Límites iniciales: 64 KB y 200 cambios por propuesta, 80 caracteres para el nombre, 1,000 para la nota y 10 envíos por persona al día. Son configurables.
 - La validación es estructural: tipos de cambio, campos permitidos y tamaños. Lo costoso se deja a GitHub Actions por el límite de 10 ms de procesador.
@@ -119,8 +124,11 @@ Se usa un encabezado y no una cookie para que funcione igual con dominio propio 
 Sobre común. `antes` es el valor oficial que veía el autor y es la base para detectar conflictos.
 
 ```json
-{ "tipo": "editar", "elemento": "q_nicea", "campo": "formal",
-  "antes": "¿…?", "despues": "¿…?" }
+{ "op": "setAnswer",
+  "ref": { "pregunta": "¿Jesucristo resucitó?", "respuesta": "Sí",
+           "recorrido": [["¿Jesucristo realmente existió?", "Sí"]],
+           "unica": false },
+  "campo": "gloss", "antes": "…", "despues": "…" }
 ```
 
 ### 3.1 Árbol
@@ -129,8 +137,8 @@ Se deriva de las operaciones que ya guarda `js/edits.js`. Al enviar, una funció
 
 - junta las operaciones repetidas sobre el mismo campo y omite las que se anulan;
 - agrega `antes` con el valor del contenido oficial;
-- cambia la pareja pregunta y letra (`Q4`, `B`) por el identificador permanente de la respuesta;
-- cambia los identificadores locales (`QU1`, `PU1`…), que se repiten entre navegadores, por identificadores aleatorios.
+- cambia los números (`Q4`, `P12`) por referencias (4.1);
+- conserva los identificadores locales (`QU1`, `PU1`…) para lo que la propia propuesta crea. Al mostrarla se les antepone el identificador de la propuesta, porque se repiten entre navegadores.
 
 | Operación actual | Campos que se comparan |
 |---|---|
@@ -142,31 +150,34 @@ Se deriva de las operaciones que ya guarda `js/edits.js`. Al enviar, una funció
 
 ### 3.2 Línea del tiempo
 
-| Tipo | Contenido |
-|---|---|
-| `crear` | Evento completo, con identificador derivado del título. Si ya existe, se le agrega un sufijo |
-| `editar` | Un cambio por campo |
-| `eliminar` | El evento completo, como `antes`. Se rechaza si contiene otros eventos |
+Un solo tipo de cambio, `crear`, con un evento completo. Cada propuesta lleva un evento.
 
 Campos permitidos: `year`, `title`, `tags`, `shortDesc`, `fullDesc`, `image` y `parent`. El año debe poder leerse con `parseYearString`; las categorías y el padre deben existir.
 
+El identificador se deriva del título al aplicar. Si ya existe, se le agrega un sufijo. No se aceptan entradas de `timeline.custom.ts`: el evento se dibuja con la presentación por defecto.
+
 ## 4. Cambios en el árbol
 
-### 4.1 Identificadores permanentes (va primero)
+### 4.1 Referencias (va primero)
 
-Cada línea del árbol en `recursos/posturas-creencias.md` termina con un identificador de bloque de Obsidian:
+Una referencia ubica un elemento sin usar su número y sin agregar nada a `recursos/posturas-creencias.md`.
 
-```
-- Sí: Arrianismo { [[evento:nicea]] } ^P12
-```
+| Elemento | Referencia |
+|---|---|
+| Pregunta | Su texto formal y el recorrido desde la raíz |
+| Respuesta | La pregunta y la etiqueta de la respuesta |
+| Postura | La respuesta que la introduce. La raíz se marca como `raiz` |
 
-- Una línea de pregunta identifica la pregunta. Una de respuesta identifica la respuesta, y también la postura si es la línea que la introduce.
-- `scripts/asignar_ids.py` agrega los que falten y no toca los existentes. Corre dentro de `scripts/convertir-posturas-creencias.ps1` y al aplicar propuestas.
-- La primera asignación usa los números actuales (`P12`, `Q4`), para que los enlaces ya compartidos sigan abriendo lo mismo. Los nuevos son aleatorios.
-- `convertir_posturas_creencias.py` lee la marca antes de interpretar la línea, la usa en lugar del contador y la quita del texto visible. Un identificador repetido detiene la generación con el número de línea.
-- La raíz sintética conserva `PR1`.
-- `answers[]` recibe un campo `id`. La letra (`key`) se conserva para los enlaces.
-- `Edits.aMarkdown` escribe las marcas, para que la descarga manual siga siendo válida.
+El recorrido es la lista de parejas pregunta y respuesta desde la raíz. Si se puede llegar por varios caminos, se usa el que aparece primero en el documento. Los textos se comparan sin mayúsculas ni espacios de más. `unica` indica si el texto de la pregunta aparecía una sola vez cuando se hizo la propuesta.
+
+Para ubicarla en la versión actual:
+
+1. Se buscan las preguntas con ese texto.
+2. Si era única y hay exactamente una, es esa, aunque su recorrido haya cambiado.
+3. En cualquier otro caso, debe haber exactamente una con el mismo recorrido completo.
+4. Si no, la propuesta queda en conflicto. Nunca se elige la más parecida.
+
+La lógica existe en dos lugares: `js/referencias.js`, para mostrar, y `scripts/referencias.py`, para aplicar. Los dos se prueban con los mismos casos, en un archivo JSON compartido. El convertidor ya guarda la línea de cada elemento (`source_line`), que es lo que usa el aplicador para modificar el documento.
 
 ### 4.2 Capas
 
@@ -179,6 +190,7 @@ Cada línea del árbol en `recursos/posturas-creencias.md` termina con un identi
 - Los elementos que agrega una propuesta se marcan con `propuesta: <id>`. Los demás cambios no modifican el valor oficial: se registran en `propuestas_sobre[elemento]` para mostrar el antes y el después (RF-10).
 - El cuestionario y las búsquedas de coincidencia usan el resultado sin la capa 2 (RF-12).
 - Una propuesta que ya no se puede componer se omite sin afectar a las demás.
+- El borrador guarda hoy los números de los elementos. Como cada aprobación puede recorrerlos, se guarda también la referencia de cada uno y se vuelve a ubicar al abrir la página. Lo que no se pueda ubicar se muestra en una lista, sin perderlo.
 - El borrador se construye sobre el contenido oficial. No se puede colgar algo de un elemento que todavía es una propuesta.
 
 ### 4.3 Interfaz
@@ -193,6 +205,7 @@ Cada línea del árbol en `recursos/posturas-creencias.md` termina con un identi
 
 - Al enviar, el borrador se vacía y su contenido pasa a «Mis propuestas», que se sigue viendo en ese navegador.
 - Al abrir una propuesta, el maintainer ve la lista de cambios; cada uno centra su elemento en el árbol.
+- «Editar propuesta» la carga en el modo Edición, en un espacio separado del borrador propio del maintainer. Al guardar se vuelve a calcular con `Edits.aPropuesta` y se envía como versión editada.
 - Con `file://` no se consulta el servicio ni se ofrece enviar (RNF-2).
 - La consulta se hace después de pintar el árbol y se abandona a los 4 s (RNF-1).
 - Todo texto de una propuesta pasa por el mismo escape que los textos editados. Antes de activar la capa pública se revisa cada uso de `innerHTML` en `renderer.js`, `app.js`, `edit-mode.js` y `markdown.js`.
@@ -213,9 +226,9 @@ Cada línea del árbol en `recursos/posturas-creencias.md` termina con un identi
 
 | Archivo | Cambio |
 |---|---|
-| `services/propuestas.service.ts` (nuevo) | Cliente, borrador en `localStorage`, propias y sesión |
-| `components/propuestas/` (nuevo) | Formulario de evento, envío, «Mis propuestas» y panel de revisión |
-| `components/nodes/cover.component.ts` | Etiqueta «Bajo revisión», autor y comparación |
+| `services/propuestas.service.ts` (nuevo) | Cliente, borradores en `localStorage`, propias y sesión |
+| `components/propuestas/` (nuevo) | Formulario de evento nuevo, envío, «Mis propuestas» y panel de revisión con edición |
+| `components/nodes/cover.component.ts` | Etiqueta «Bajo revisión» y autor |
 | `engine/painter.ts`, `engine/scene.ts` | Trazo discontinuo para los eventos propuestos; recalcular la escena |
 | `i18n/ui-strings.ts` | Textos en español e inglés |
 
@@ -228,7 +241,7 @@ Hoy la descripción completa se inserta con `bypassSecurityTrustHtml` y, en `sta
 - una función única limpia el texto en todos los puntos donde se inserta;
 - las imágenes se aceptan solo con dirección `https`.
 
-Al aplicar se limpia otra vez con la misma lista. Lo oficial conserva su formato actual. Al editar un evento cuyo texto usa más formato que el permitido, la descripción completa se propone como nota y no como reemplazo, para no perder formato.
+Al aplicar se limpia otra vez con la misma lista. Los eventos oficiales no pasan por este filtro y conservan su formato.
 
 ## 6. Aplicar lo aprobado
 
@@ -236,7 +249,7 @@ Flujo `aplicar-propuesta.yml` en cada repositorio. Se inicia con `workflow_dispa
 
 1. `concurrency: aplicar-propuesta`, sin cancelar, para que corra una a la vez. GitHub conserva solo una ejecución en espera por grupo, así que cada corrida procesa **todas** las propuestas aprobadas de su sitio, en orden, y no solo la que la inició.
 2. Lee la propuesta por la ruta interna.
-3. Compara cada `antes` con el archivo actual. Si algo difiere, informa `conflicto` y no escribe nada.
+3. Ubica cada referencia en el archivo actual y compara cada `antes`. Si algo no se encuentra o difiere, informa `conflicto` y no escribe nada.
 4. Aplica todos los cambios en memoria y escribe al final (RF-15).
 5. Regenera y prueba.
 6. Hace un commit por propuesta en `main`, con el nombre del autor en el mensaje. Si `main` avanzó, repite desde el paso 3, hasta tres veces.
@@ -246,8 +259,8 @@ Flujo `aplicar-propuesta.yml` en cada repositorio. Se inicia con `workflow_dispa
 | | Árbol | Línea del tiempo |
 |---|---|---|
 | Aplicador | `scripts/aplicar_propuesta.py` | `scripts/aplicar-propuesta.mts` |
-| Qué modifica | Solo las líneas afectadas de `posturas-creencias.md`, ubicadas por identificador. No usa `aMarkdown`, que no conserva comentarios ni ligas a eventos | Un archivo por evento |
-| Regenera | `asignar_ids.py` y `convertir_posturas_creencias.py`, que ya son Python | `contenido.mts` e `i18n` en modo reporte |
+| Qué modifica | Solo las líneas afectadas de `posturas-creencias.md`, ubicadas por su referencia (4.1). No usa `aMarkdown`, que no conserva comentarios ni ligas a eventos | Agrega un archivo de evento |
+| Regenera | `convertir_posturas_creencias.py`, que ya es Python | `contenido.mts` e `i18n` en modo reporte |
 | Prueba | `prueba-modelo.js`, `prueba-creencias.js`, `prueba_comentarios_arbol.py` y que la conversión no agregue advertencias | Validación de contenido y compilación |
 | Publica | `deploy-pages.yml` | El flujo de publicación existente |
 
@@ -268,19 +281,20 @@ Deshacer es revertir ese commit y regenerar.
 
 Cada etapa se puede publicar sola.
 
-1. Identificadores permanentes en el árbol.
+1. Referencias del árbol, con sus pruebas.
 2. Contenido de la línea del tiempo en archivos, junto con el ajuste de `eventos_timeline.py`.
 3. Servicio con envío, sesión y revisión; enviar y revisar en el árbol.
 4. Capa pública «Bajo revisión» en el árbol.
 5. Aplicación automática en el árbol.
-6. Edición y envío en la línea del tiempo, con su capa pública y su aplicación automática.
+6. Eventos nuevos en la línea del tiempo: formulario, envío, capa pública y aplicación automática.
 
 ## 9. Pruebas
 
 | Qué | Cómo |
 |---|---|
 | Estados y permisos | Tabla completa de transiciones por actor, con el almacén en memoria |
-| Identificadores | Insertar, mover y renombrar conserva los demás; un repetido detiene la generación; la primera asignación produce los mismos datos que hoy |
+| Referencias | Las de todos los elementos actuales se resuelven a sí mismas; insertar antes no las afecta; renombrar la pregunta da conflicto; los textos repetidos se distinguen; JavaScript y Python dan lo mismo |
+| Edición del maintainer | Se aplica la versión editada, se conserva la original y no se aprueba una revisión vieja |
 | Aplicador del árbol | Por cada operación: el documento cambia solo en las líneas esperadas y, al convertirlo, da lo mismo que la vista previa del navegador |
 | Conflictos | Dos propuestas sobre el mismo campo, sobre campos distintos y sobre una rama eliminada |
 | Seguridad | Textos con código en cada campo, en las dos vistas; rutas de maintainer sin sesión |
